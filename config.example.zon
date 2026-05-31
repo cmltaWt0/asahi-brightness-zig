@@ -1,0 +1,38 @@
+// Sample config for asahi-brightness-zig (ZON). Copy to `config.zon` and edit.
+// All fields are required (the parser does not yet fill per-field defaults);
+// these values mirror the built-in defaults() in src/config.zig.
+.{
+    .poll_interval_ms = 250,
+    .ramp_duration_ms = 200,
+    .ramp_steps = 20,
+    .ema_alpha = 0.2,
+    .override_timeout_s = 60,
+    .override_lux_drift_pct = 75,
+    .idle_timeout_ms = 30000,
+    .idle_resume_grace_ms = 500,
+    .display = .{
+        .enabled = true,
+        .device = "apple-panel-bl",
+        .class = "backlight",
+        .min_pct = 5,
+        .hysteresis_pct = 1.5,
+        .cutoff_lux = null,
+        .curve = .{
+            .{ .lux = 0, .pct = 5 },    .{ .lux = 10, .pct = 15 },
+            .{ .lux = 50, .pct = 30 },  .{ .lux = 200, .pct = 55 },
+            .{ .lux = 600, .pct = 80 }, .{ .lux = 2000, .pct = 100 },
+        },
+    },
+    .keyboard = .{
+        .enabled = true,
+        .device = "kbd_backlight",
+        .class = "leds",
+        .min_pct = 0,
+        .hysteresis_pct = 2,
+        .cutoff_lux = 150,
+        .curve = .{
+            .{ .lux = 0, .pct = 40 },  .{ .lux = 20, .pct = 25 },
+            .{ .lux = 80, .pct = 10 }, .{ .lux = 150, .pct = 0 },
+        },
+    },
+}
