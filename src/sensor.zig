@@ -11,6 +11,8 @@ const Dir = std.Io.Dir;
 const als_name = "aop-sensors-als";
 const iio_root = "/sys/bus/iio/devices";
 const path_capacity = 256;
+/// How often to re-scan IIO while the ALS hasn't appeared yet.
+const wait_poll_seconds = 5;
 
 pub const LuxSample = struct {
     raw: f32,
@@ -28,6 +30,31 @@ pub const Sensor = struct {
         var sensor = Sensor{ .io = io, .path_buffer = undefined, .path_len = 0, .alpha = alpha };
         sensor.path_len = try discover(io, &sensor.path_buffer);
         return sensor;
+    }
+
+    /// Like `init`, but if the ALS isn't there (yet) — e.g. the calibration
+    /// firmware `apple/aop-als-cal.bin` is missing so `iio_aop_als` never
+    /// probes — keep re-scanning every `wait_poll_seconds` instead of failing,
+    /// so the systemd unit doesn't crash-loop. Any other error still fails.
+    pub fn waitFor(io: Io, alpha: f32) !Sensor {
+        var announced = false;
+        while (true) {
+            if (init(io, alpha)) |sensor| {
+                if (announced) std.debug.print("ambient light sensor '{s}' appeared\n", .{als_name});
+                return sensor;
+            } else |err| switch (err) {
+                error.AlsNotFound => {},
+                else => return err,
+            }
+            if (!announced) {
+                std.debug.print(
+                    "ambient light sensor '{s}' not found; waiting (re-checking every {d} s)\n",
+                    .{ als_name, wait_poll_seconds },
+                );
+                announced = true;
+            }
+            try io.sleep(.fromSeconds(wait_poll_seconds), .awake);
+        }
     }
 
     fn luxPath(self: *const Sensor) []const u8 {

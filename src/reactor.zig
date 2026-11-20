@@ -312,7 +312,7 @@ pub fn run(
 ) !void {
     var reactor = Reactor{
         .config = config,
-        .sensor = try sensor_mod.Sensor.init(io, config.ema_alpha),
+        .sensor = try sensor_mod.Sensor.waitFor(io, config.ema_alpha),
         .channels = .{
             ChannelState.open(io, config.display),
             ChannelState.open(io, config.keyboard),
